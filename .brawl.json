@@ -1,0 +1,19 @@
+{
+  "project": "brawl-test-repo",
+  "stack": {
+    "backend": "nestjs",
+    "frontend": "react-ts",
+    "monorepo": "lerna"
+  },
+  "roles": [
+    "PM",
+    "BE",
+    "FE",
+    "Designer"
+  ],
+  "rounds": 2,
+  "model": "claude-sonnet-4-20250514",
+  "features_done": [
+    "사용자 로그인"
+  ]
+}
