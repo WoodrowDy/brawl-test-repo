@@ -1,0 +1,262 @@
+openapi: 3.0.3
+info:
+  title: 상품 목록 API
+  version: 1.0.0
+  description: brawl-test-repo 프로젝트의 상품 목록 조회 API
+
+servers:
+  - url: http://localhost:3000/api
+    description: 개발 서버
+
+paths:
+  /products:
+    get:
+      summary: 상품 목록 조회
+      description: |
+        카테고리별 상품 목록을 페이지네이션과 함께 조회합니다.
+        로그인 사용자의 경우 찜 상태도 함께 조회할 수 있습니다.
+        10만건 이상 데이터에서는 자동으로 cursor 페이지네이션으로 전환됩니다.
+      tags:
+        - Products
+      security:
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: category
+          in: query
+          description: 대분류 카테고리 ID
+          required: false
+          schema:
+            type: string
+            example: "electronics"
+        - name: sort
+          in: query
+          description: 정렬 방식
+          required: false
+          schema:
+            type: string
+            enum: [price_asc, price_desc, latest]
+            default: latest
+        - name: page
+          in: query
+          description: 페이지 번호 (1부터 시작)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: 페이지당 아이템 수
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: cursor
+          in: query
+          description: 커서 페이지네이션용 토큰 (시스템 내부 사용)
+          required: false
+          schema:
+            type: string
+        - name: include_wishlist
+          in: query
+          description: 찜 상태 포함 여부 (로그인 사용자만)
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: 상품 목록 조회 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Product'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+                      filters:
+                        type: object
+                        properties:
+                          category:
+                            type: string
+                            example: "electronics"
+                          sort:
+                            type: string
+                            example: "price_asc"
+        '400':
+          description: 잘못된 요청 (유효하지 않은 파라미터)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: "INVALID_PARAMETER"
+                  message: "유효하지 않은 정렬 방식입니다."
+        '401':
+          description: 인증 실패 (찜 상태 조회 시)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: "UNAUTHORIZED"
+                  message: "찜 상태 조회를 위해서는 로그인이 필요합니다."
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: "INTERNAL_ERROR"
+                  message: "상품 목록을 불러오는 중 오류가 발생했습니다."
+
+  /products/categories:
+    get:
+      summary: 상품 카테고리 목록 조회
+      description: MVP 범위의 대분류 카테고리 목록을 조회합니다.
+      tags:
+        - Products
+      responses:
+        '200':
+          description: 카테고리 목록 조회 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Category'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 상품 ID
+          example: "prod_123456"
+        name:
+          type: string
+          description: 상품명
+          example: "무선 이어폰"
+        price:
+          type: integer
+          description: 가격 (원)
+          example: 99000
+        image_url:
+          type: string
+          format: uri
+          description: 상품 이미지 URL
+          example: "https://example.com/images/product1.jpg"
+        category:
+          $ref: '#/components/schemas/Category'
+        is_wishlisted:
+          type: boolean
+          description: 찜 여부 (로그인 사용자만, include_wishlist=true 시)
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          description: 등록 일시
+          example: "2024-01-15T10:30:00Z"
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 카테고리 ID
+          example: "electronics"
+        name:
+          type: string
+          description: 카테고리명
+          example: "전자제품"
+
+    Pagination:
+      type: object
+      properties:
+        current_page:
+          type: integer
+          description: 현재 페이지
+          example: 1
+        total_pages:
+          type: integer
+          description: 전체 페이지 수
+          example: 25
+        total_items:
+          type: integer
+          description: 전체 아이템 수
+          example: 500
+        has_next:
+          type: boolean
+          description: 다음 페이지 존재 여부
+          example: true
+        has_prev:
+          type: boolean
+          description: 이전 페이지 존재 여부
+          example: false
+        next_cursor:
+          type: string
+          description: 다음 커서 토큰 (대용량 데이터 시)
+          example: "eyJpZCI6IjEyMyIsImNyZWF0ZWRfYXQiOiIyMDI0LTAxLTE1VDEwOjMwOjAwWiJ9"
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: 에러 코드
+            message:
+              type: string
+              description: 에러 메시지 (한글)
+          required:
+            - code
+            - message
+      required:
+        - success
+        - error
+
+tags:
+  - name: Products
+    description: 상품 관련 API

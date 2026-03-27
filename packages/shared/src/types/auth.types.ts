@@ -1,22 +1,28 @@
-// 인증 관련 공유 타입 정의
+// 인증 관련 타입 (JWT 연계용)
+
+export interface JwtPayload {
+  userId: string;
+  email: string;
+  iat: number;
+  exp: number;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name?: string;
+  avatar?: string;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
 }
 
 export interface LoginResponse {
+  user: AuthUser;
   accessToken: string;
   refreshToken: string;
-  user: User;
-  expiresIn: number; // 초 단위
-}
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  createdAt: string;
-  lastLogin?: string;
 }
 
 export interface RefreshTokenRequest {
@@ -25,21 +31,4 @@ export interface RefreshTokenRequest {
 
 export interface RefreshTokenResponse {
   accessToken: string;
-  expiresIn: number;
-}
-
-export interface AuthError {
-  code: string;
-  message: string;
-  remainingAttempts?: number;
-  blockedUntil?: string; // ISO 8601 날짜 문자열
-}
-
-export interface AuthState {
-  user: User | null;
-  accessToken: string | null;
-  refreshToken: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  error: AuthError | null;
 }

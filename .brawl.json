@@ -14,6 +14,6 @@
   "rounds": 2,
   "model": "claude-sonnet-4-20250514",
   "features_done": [
-    "사용자 로그인"
+    "상품 목록"
   ]
 }
